@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple Student Management</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { 
+      font-family: Arial, sans-serif; 
+      background: #f5f5f5;
+      margin: 0; 
+      padding: 20px; 
+    }
+    .container { 
+      max-width: 900px; 
+      margin: 0 auto; 
+      background: white; 
+      padding: 20px; 
+      border-radius: 8px; 
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    h1 { color: #333; text-align: center; }
+    .form { 
+      display: flex; 
+      gap: 10px; 
+      margin-bottom: 20px; 
+      flex-wrap: wrap;
+    }
+    input { 
+      flex: 1; 
+      padding: 10px; 
+      border: 1px solid #ddd; 
+      border-radius: 4px; 
+      min-width: 150px;
+    }
+    button { 
+      padding: 10px 20px; 
+      border: none; 
+      border-radius: 4px; 
+      cursor: pointer; 
+      font-weight: bold;
+    }
+    .btn-add { background: #4CAF50; color: white; }
+    .btn-add:hover { background: #45a049; }
+    .btn-delete { background: #f44336; color: white; padding: 6px 12px; }
+    .btn-delete:hover { background: #da190b; }
+    table { 
+      width: 100%; 
+      border-collapse: collapse; 
+      margin-top: 20px; 
+    }
+    th, td { 
+      border: 1px solid #ddd; 
+      padding: 12px; 
+      text-align: left; 
+    }
+    th { background: #4CAF50; color: white; }
+    tr:nth-child(even) { background: #f9f9f9; }
+    .loading { text-align: center; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Student Management System</h1>
+    
+    <div class="form">
+      <input type="text" id="name" placeholder="Student Name">
+      <input type="text" id="roll" placeholder="Roll Number">
+      <input type="text" id="class" placeholder="Class">
+      <input type="number" id="age" placeholder="Age">
+      <button class="btn-add" onclick="addStudent()">Add Student</button>
+    </div>
+
+    <div id="loading" class="loading">Loading...</div>
+    <table id="studentTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Roll No</th>
+          <th>Class</th>
+          <th>Age</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // 1. REPLACE THESE 2 LINES WITH YOUR SUPABASE INFO
+    const SUPABASE_URL = 'alehlsfxgmkdwoaabkbm';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFsZWhsc2Z4Z21rZHdvYWFia2JtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzczNDg0MTIsImV4cCI6MjA5MjkyNDQxMn0.E_zfC3_7lYotxX6YLLVbyouSUxeZIj0-Jta61kybFFs';
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Load all students
+    async function loadStudents() {
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('studentTable').style.display = 'none';
+      
+      const { data, error } = await db.from('students').select('*').order('id', { ascending: false });
+      
+      if (error) {
+        alert('Error loading students: ' + error.message);
+        return;
+      }
+      
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      
+      data.forEach(student => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${student.name}</td>
+            <td>${student.roll_no}</td>
+            <td>${student.class}</td>
+            <td>${student.age}</td>
+            <td><button class="btn-delete" onclick="deleteStudent(${student.id})">Delete</button></td>
+          </tr>
+        `;
+      });
+      
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('studentTable').style.display = 'table';
+    }
+
+    // Add student
+    async function addStudent() {
+      const name = document.getElementById('name').value.trim();
+      const roll_no = document.getElementById('roll').value.trim();
+      const class_name = document.getElementById('class').value.trim();
+      const age = document.getElementById('age').value;
+      
+      if (!name || !roll_no) {
+        alert('Name and Roll No are required');
+        return;
+      }
+
+      const { error } = await db.from('students').insert({ 
+        name, 
+        roll_no, 
+        class: class_name, 
+        age: age ? parseInt(age) : null 
+      });
+      
+      if (error) {
+        alert('Error adding student: ' + error.message);
+        return;
+      }
+      
+      // Clear inputs
+      document.getElementById('name').value = '';
+      document.getElementById('roll').value = '';
+      document.getElementById('class').value = '';
+      document.getElementById('age').value = '';
+      
+      loadStudents();
+    }
+
+    // Delete student
+    async function deleteStudent(id) {
+      if (!confirm('Delete this student?')) return;
+      
+      const { error } = await db.from('students').delete().eq('id', id);
+      
+      if (error) {
+        alert('Error deleting: ' + error.message);
+        return;
+      }
+      
+      loadStudents();
+    }
+
+    // Load students when page opens
+    loadStudents();
+  </script>
+</body>
+</html>
